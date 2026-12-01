@@ -35,8 +35,11 @@ pub(super) fn share(instance: Option<String>, as_json: bool) -> Result<(), Error
     } else {
         println!("{}", shared.url);
         println!(
-            "Delete it: sunrise-launcher unshare-log {}:{}",
-            shared.id, shared.token
+            "{}",
+            trf(
+                "Delete it: sunrise-launcher unshare-log {id}:{token}",
+                &[("id", &shared.id), ("token", &shared.token)],
+            )
         );
     }
     Ok(())
@@ -53,7 +56,7 @@ pub(super) fn unshare(shared: String) -> Result<(), Error> {
             let entry = kept
                 .iter()
                 .find(|e| e.id == shared)
-                .ok_or("Give the \"<id>:<token>\" share-log printed.")?;
+                .ok_or_else(|| tr("Give the \"<id>:<token>\" share-log printed."))?;
             (entry.id.clone(), entry.token.clone())
         }
     };
@@ -67,7 +70,7 @@ pub(super) fn unshare(shared: String) -> Result<(), Error> {
     );
     store::forget_if_deleted(&path, &id, &done)?;
     done?;
-    println!("Deleted the shared log {id}.");
+    println!("{}", trf("Deleted the shared log {id}.", &[("id", &id)]));
     Ok(())
 }
 
@@ -77,8 +80,11 @@ pub(super) fn bug_report(text: String, log: bool, as_json: bool) -> Result<(), E
         json(serde_json::json!({ "path": path }));
     } else {
         println!(
-            "Wrote {}: read it, then attach it to your issue.",
-            path.display()
+            "{}",
+            trf(
+                "Wrote {path}: read it, then attach it to your issue.",
+                &[("path", &path.display().to_string())],
+            )
         );
     }
     Ok(())

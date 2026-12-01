@@ -7,7 +7,7 @@ pub(super) fn installed(as_json: bool) -> Result<(), Error> {
     if as_json {
         json(serde_json::json!({ "installed": installed, "selected": selected }));
     } else if installed.is_empty() {
-        println!("No version is installed.");
+        println!("{}", tr("No version is installed."));
     }
     for tag in installed.iter().filter(|_| !as_json) {
         let mark = if selected.as_ref() == Some(tag) {
@@ -16,11 +16,11 @@ pub(super) fn installed(as_json: bool) -> Result<(), Error> {
             " "
         };
         let state = if !backend::check_prepared(tag) {
-            "not prepared"
+            tr("not prepared")
         } else if backend::has_sounds(tag) {
-            "prepared"
+            tr("prepared")
         } else {
-            "prepared, no sounds (prepare again)"
+            tr("prepared, no sounds (prepare again)")
         };
         let label = sunrise_launcher::developer_install::label(tag).unwrap_or_else(|| tag.clone());
         println!("{mark} {label}  {state}");
@@ -37,9 +37,9 @@ pub(super) fn releases(as_json: bool) -> Result<i32, Error> {
     let installed = backend::installed();
     for r in &releases {
         let state = match (installed.contains(&r.tag), r.asset.is_some()) {
-            (true, _) => "installed",
+            (true, _) => tr("installed"),
             (false, true) => "",
-            (false, false) => "no build for this platform",
+            (false, false) => tr("no build for this platform"),
         };
         println!("{:<15} {}  {}", r.tag, r.date, state);
     }
@@ -74,7 +74,7 @@ pub(super) fn install(tag: String, as_json: bool) -> Result<(), Error> {
 
 pub(super) fn remove(tag: String) -> Result<(), Error> {
     backend::remove_version(&tag)?;
-    println!("Removed {tag}.");
+    println!("{}", trf("Removed {tag}.", &[("tag", &tag)]));
     Ok(())
 }
 
@@ -102,13 +102,18 @@ pub(super) fn prepare(
     let status = preparation
         .spawn_attached(preparer)
         .and_then(|mut child| child.wait())
-        .map_err(|e| format!("Could not run the game's preparer: {e}"))?;
+        .map_err(|e| {
+            trf(
+                "Could not run the game's preparer: {error}",
+                &[("error", &e.to_string())],
+            )
+        })?;
     let code = attached_status(status)?;
     if code != 0 {
         return Ok(code);
     }
     backend::finish_preparation(&tag, &preparation)?;
-    println!("{tag} is prepared.");
+    println!("{}", trf("{tag} is prepared.", &[("tag", &tag)]));
     Ok(0)
 }
 
@@ -133,7 +138,13 @@ pub(super) fn reuse_prepared(command: &Cmd, as_json: bool) {
     if matches!(command, Cmd::Versions { .. } | Cmd::Update { .. }) {
         for (tag, from) in backend::reuse_prepared_everywhere() {
             if !as_json {
-                eprintln!("Prepared {tag} with the resources of {from}.");
+                eprintln!(
+                    "{}",
+                    trf(
+                        "Prepared {tag} with the resources of {from}.",
+                        &[("tag", &tag), ("from", &from)],
+                    )
+                );
             }
         }
     }

@@ -76,7 +76,11 @@ pub(super) fn client(args: PlayArgs) -> Result<i32, Error> {
     let accounts = Accounts::load();
     let account = account
         .as_deref()
-        .map(|who| accounts.find(who).ok_or_else(|| no_account(who)))
+        .map(|who| {
+            accounts
+                .find(who)
+                .ok_or_else(|| super::accounts::no_account(who))
+        })
         .transpose()?;
     let selected = account.or_else(|| accounts.selected());
     let add_arguments = game_arguments(join, world, server, creative, arg, &instance.home);
@@ -99,8 +103,12 @@ pub(super) fn client(args: PlayArgs) -> Result<i32, Error> {
             |cmd| jars::prepare_for_command(cmd, jar_permission).map_err(|e| e.to_string()),
             &native_mods::Cancellation::default(),
             |progress| match progress {
-                managed_play::Progress::Prepare => backend::play_step("preparing the game's files"),
-                managed_play::Progress::SignIn => backend::play_step("reading the sign-in"),
+                managed_play::Progress::Prepare => {
+                    eprintln!("{}", tr("Sunrise: Play: preparing the game's files…"))
+                }
+                managed_play::Progress::SignIn => {
+                    eprintln!("{}", tr("Sunrise: Play: reading the sign-in…"))
+                }
                 managed_play::Progress::Line(line) => eprintln!("{line}"),
                 _ => {}
             },
@@ -135,10 +143,6 @@ pub(super) fn client(args: PlayArgs) -> Result<i32, Error> {
         );
     }
     played.map_err(Error::from)
-}
-
-fn no_account(who: &str) -> String {
-    format!("No signed-in account {who}. See `sunrise-launcher account`.")
 }
 
 /// What a run adds to the game's command line: a friend's world, a world, a server of the list

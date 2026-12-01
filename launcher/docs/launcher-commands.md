@@ -303,7 +303,7 @@ MCP: `logs`.
 
 ## `sunrise-launcher update`
 
-Look for a newer Sunrise release and launcher, and install them.
+Update Sunrise and check for launcher updates.
 
     sunrise-launcher update
 

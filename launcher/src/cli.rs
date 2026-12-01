@@ -252,7 +252,7 @@ enum Cmd {
         #[arg(long)]
         crash: bool,
     },
-    /// Look for a newer Sunrise release and launcher, and install them
+    /// Update Sunrise and check for launcher updates
     Update {
         /// Only report what is available
         #[arg(long)]

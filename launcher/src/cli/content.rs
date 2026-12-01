@@ -91,14 +91,25 @@ pub(super) fn worlds(action: WorldsCmd, as_json: bool) -> Result<(), Error> {
             if as_json {
                 json(all.iter().map(value).collect());
             } else if all.is_empty() {
-                println!("No worlds in {}", home.join("saves").display());
+                println!(
+                    "{}",
+                    trf(
+                        "No worlds in {path}",
+                        &[("path", &home.join("saves").display().to_string())],
+                    )
+                );
             }
             for w in all.iter().filter(|_| !as_json) {
-                let version = w.version.as_deref().unwrap_or("unknown version");
+                let version = w
+                    .version
+                    .as_deref()
+                    .unwrap_or_else(|| tr("unknown version"));
                 let mb = w.size as f64 / 1_000_000.0;
                 println!(
                     "{} ({})\n    {}, {version}, {mb:.1} MB",
-                    w.name, w.folder, w.mode
+                    w.name,
+                    w.folder,
+                    tr(w.mode)
                 );
             }
         }
@@ -116,14 +127,26 @@ pub(super) fn worlds(action: WorldsCmd, as_json: bool) -> Result<(), Error> {
             let copy = worlds::copy(&profile(instance)?, &world)?;
             match as_json {
                 true => json(value(&copy)),
-                false => println!("Copied to {} ({})", copy.name, copy.folder),
+                false => println!(
+                    "{}",
+                    trf(
+                        "Copied to {name} ({folder})",
+                        &[("name", &copy.name), ("folder", &copy.folder)],
+                    )
+                ),
             }
         }
         WorldsCmd::Import { path, instance } => {
             let added = worlds::import(&profile(instance)?, &path)?;
             match as_json {
                 true => json(value(&added)),
-                false => println!("Added {} ({})", added.name, added.folder),
+                false => println!(
+                    "{}",
+                    trf(
+                        "Added {name} ({folder})",
+                        &[("name", &added.name), ("folder", &added.folder)],
+                    )
+                ),
             }
         }
         WorldsCmd::Rename {
@@ -134,12 +157,18 @@ pub(super) fn worlds(action: WorldsCmd, as_json: bool) -> Result<(), Error> {
             let renamed = worlds::rename(&profile(instance)?, &world, &name)?;
             match as_json {
                 true => json(value(&renamed)),
-                false => println!("Renamed to {} ({})", renamed.name, renamed.folder),
+                false => println!(
+                    "{}",
+                    trf(
+                        "Renamed to {name} ({folder})",
+                        &[("name", &renamed.name), ("folder", &renamed.folder)],
+                    )
+                ),
             }
         }
         WorldsCmd::Delete { world, instance } => {
             let w = worlds::delete(&profile(instance)?, &world)?;
-            println!("{} is in the trash.", w.name);
+            println!("{}", trf("{name} is in the trash.", &[("name", &w.name)]));
         }
         WorldsCmd::DatapackList { world, instance } => {
             let w = worlds::find(&home(instance)?, &world)?;
@@ -152,11 +181,11 @@ pub(super) fn worlds(action: WorldsCmd, as_json: bool) -> Result<(), Error> {
                         .collect(),
                 );
             } else if packs.is_empty() {
-                println!("No data packs in {}", w.name);
+                println!("{}", trf("No data packs in {world}", &[("world", &w.name)]));
             }
             for p in packs.iter().filter(|_| !as_json) {
-                let on = if p.enabled { "on " } else { "off" };
-                println!("  {on} {}  {}", p.file, p.description);
+                let on = if p.enabled { tr("on") } else { tr("off") };
+                println!("  {on:<3} {}  {}", p.file, p.description);
             }
         }
         WorldsCmd::DatapackAdd {
@@ -169,8 +198,11 @@ pub(super) fn worlds(action: WorldsCmd, as_json: bool) -> Result<(), Error> {
             let w = worlds::find(profile.home(), &world)?;
             let p = datapacks::add(&w.path, &file)?;
             println!(
-                "Added {} to {}: the game turns it on when the world opens.",
-                p.file, w.name
+                "{}",
+                trf(
+                    "Added {file} to {world}: the game turns it on when the world opens.",
+                    &[("file", &p.file), ("world", &w.name)],
+                )
             );
         }
         WorldsCmd::DatapackRemove {
@@ -183,7 +215,7 @@ pub(super) fn worlds(action: WorldsCmd, as_json: bool) -> Result<(), Error> {
             let w = worlds::find(profile.home(), &world)?;
             let p = datapacks::find(&w.path, &pack)?;
             datapacks::remove(&w.path, &p, None)?;
-            println!("{} is in the trash.", p.file);
+            println!("{}", trf("{name} is in the trash.", &[("name", &p.file)]));
         }
     }
     Ok(())
@@ -280,13 +312,13 @@ pub(super) fn game_packs(action: PacksCmd, as_json: bool) -> Result<(), Error> {
                 println!("{}:", k.folder());
                 let these: Vec<_> = all.iter().filter(|p| p.kind == *k).collect();
                 if these.is_empty() {
-                    println!("    none");
+                    println!("    {}", tr("none"));
                 }
                 for p in these {
-                    let on = if p.enabled { "on " } else { "off" };
+                    let on = if p.enabled { tr("on") } else { tr("off") };
                     match p.title == p.file {
-                        true => println!("  {on} {}", p.file),
-                        false => println!("  {on} {} ({})", p.title, p.file),
+                        true => println!("  {on:<3} {}", p.file),
+                        false => println!("  {on:<3} {} ({})", p.title, p.file),
                     }
                 }
             }
@@ -295,7 +327,13 @@ pub(super) fn game_packs(action: PacksCmd, as_json: bool) -> Result<(), Error> {
             let pack = packs::add(&home(instance)?, &file)?;
             match as_json {
                 true => json(value(&pack)),
-                false => println!("Added {} to {} (off).", pack.file, pack.kind.folder()),
+                false => println!(
+                    "{}",
+                    trf(
+                        "Added {file} to {folder} (off).",
+                        &[("file", &pack.file), ("folder", pack.kind.folder())],
+                    )
+                ),
             }
         }
         PacksCmd::On {
@@ -316,7 +354,7 @@ pub(super) fn game_packs(action: PacksCmd, as_json: bool) -> Result<(), Error> {
             let home = home(instance)?;
             let p = packs::find(&home, kind.into(), &pack)?;
             packs::remove(&home, &p)?;
-            println!("{} is in the trash.", p.file);
+            println!("{}", trf("{name} is in the trash.", &[("name", &p.file)]));
         }
     }
     Ok(())
@@ -331,7 +369,16 @@ pub(super) fn set_pack(
     use sunrise_launcher::packs;
     let pack = packs::find(home, kind, query)?;
     packs::set_enabled(home, &pack, on)?;
-    println!("{} is {}.", pack.title, if on { "on" } else { "off" });
+    println!(
+        "{}",
+        trf(
+            "{pack} is {state}.",
+            &[
+                ("pack", &pack.title),
+                ("state", if on { tr("on") } else { tr("off") })
+            ],
+        )
+    );
     Ok(())
 }
 
@@ -378,7 +425,13 @@ pub(super) fn screenshots(action: ScreenshotsCmd, as_json: bool) -> Result<(), E
                         .collect(),
                 );
             } else if shots.is_empty() {
-                println!("No screenshots in {}", screenshots::folder(&home).display());
+                println!(
+                    "{}",
+                    trf(
+                        "No screenshots in {path}",
+                        &[("path", &screenshots::folder(&home).display().to_string())],
+                    )
+                );
             }
             for s in shots.iter().filter(|_| !as_json) {
                 println!("{}", s.path.display());
@@ -390,7 +443,10 @@ pub(super) fn screenshots(action: ScreenshotsCmd, as_json: bool) -> Result<(), E
         } => {
             let shot = screenshots::find(&home(instance)?, &screenshot)?;
             screenshots::delete(&shot)?;
-            println!("{} is in the trash.", shot.name);
+            println!(
+                "{}",
+                trf("{name} is in the trash.", &[("name", &shot.name)])
+            );
         }
     }
     Ok(())

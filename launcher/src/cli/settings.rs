@@ -30,7 +30,7 @@ pub(super) fn on_off(value: &str) -> Result<bool, String> {
     match value {
         "on" | "true" => Ok(true),
         "off" | "false" => Ok(false),
-        _ => Err(format!("{value}: say on or off")),
+        _ => Err(trf("{value}: say on or off", &[("value", value)])),
     }
 }
 
@@ -44,12 +44,12 @@ pub(super) fn set_setting(s: &mut backend::Settings, key: &str, value: &str) -> 
         "keep-versions" => {
             s.keep_versions = match value {
                 "default" => None,
-                n => Some(
-                    n.parse::<usize>()
-                        .ok()
-                        .filter(|n| *n > 0)
-                        .ok_or_else(|| format!("{value}: say a number from 1, or default"))?,
-                ),
+                n => Some(n.parse::<usize>().ok().filter(|n| *n > 0).ok_or_else(|| {
+                    trf(
+                        "{value}: say a number from 1, or default",
+                        &[("value", value)],
+                    )
+                })?),
             }
         }
         // The redesign has no opening animation; the choice is kept so an older settings file
@@ -70,7 +70,7 @@ pub(super) fn set_setting(s: &mut backend::Settings, key: &str, value: &str) -> 
         }
         "while-playing" => {
             s.while_playing = backend::WhilePlaying::parse(value)
-                .ok_or_else(|| format!("{value}: say stay, minimize or hide"))?
+                .ok_or_else(|| trf("{value}: say stay, minimize or hide", &[("value", value)]))?
         }
         "worlds" => {
             s.world_layout = backend::WorldLayout::parse(value).ok_or_else(|| {
@@ -96,8 +96,12 @@ pub(super) fn set_setting(s: &mut backend::Settings, key: &str, value: &str) -> 
         "panel-opacity" => {}
         "reduced-graphics" => s.reduced_graphics = Some(on_off(value)?),
         "header-align" => {
-            s.header_align = backend::HeaderAlign::parse(value)
-                .ok_or_else(|| format!("{value}: say left, right, center-panel or center-window"))?
+            s.header_align = backend::HeaderAlign::parse(value).ok_or_else(|| {
+                trf(
+                    "{value}: say left, right, center-panel or center-window",
+                    &[("value", value)],
+                )
+            })?
         }
         "language" => {
             use sunrise_launcher::i18n::Language;
@@ -105,7 +109,10 @@ pub(super) fn set_setting(s: &mut backend::Settings, key: &str, value: &str) -> 
                 "system" | "default" => None,
                 code => Some(Language::parse(code).ok_or_else(|| {
                     let codes: Vec<&str> = Language::ALL.iter().map(|l| l.code()).collect();
-                    format!("{value}: say system or one of {}", codes.join(", "))
+                    trf(
+                        "{value}: say system or one of {codes}",
+                        &[("value", value), ("codes", &codes.join(", "))],
+                    )
                 })?),
             }
         }
@@ -118,7 +125,7 @@ pub(super) fn set_setting(s: &mut backend::Settings, key: &str, value: &str) -> 
                 s.proxy = Some(value.trim().to_string());
             }
         }
-        _ => return Err(format!("No setting {key}.")),
+        _ => return Err(trf("No setting {key}.", &[("key", key)])),
     }
     Ok(())
 }
@@ -126,7 +133,7 @@ pub(super) fn set_setting(s: &mut backend::Settings, key: &str, value: &str) -> 
 pub(super) fn show(key: Option<String>, value: Option<String>, as_json: bool) -> Result<(), Error> {
     let mut settings = backend::Settings::load();
     if let Some(key) = key {
-        let value = value.ok_or("settings KEY VALUE: the value is missing")?;
+        let value = value.ok_or_else(|| tr("settings KEY VALUE: the value is missing"))?;
         set_setting(&mut settings, &key, &value)?;
         settings.save()?;
         sunrise_launcher::proxy::announce(settings.proxy.clone());
@@ -155,9 +162,9 @@ pub(super) fn game_args(args: Option<String>, as_json: bool) -> Result<(), Error
             "parsed": backend::split_args(&line),
         }));
     } else if line.is_empty() {
-        println!("No extra game arguments.");
+        println!("{}", tr("No extra game arguments."));
     } else {
-        println!("Game arguments: {line}");
+        println!("{}", trf("Game arguments: {line}", &[("line", &line)]));
     }
     Ok(())
 }
@@ -170,9 +177,9 @@ pub(super) fn no_ai(state: Option<String>, as_json: bool) -> Result<(), Error> {
     if as_json {
         json(serde_json::json!({ "no_ai": on }));
     } else if on {
-        println!("No AI is on: every AI feature is hidden and off.");
+        println!("{}", tr("No AI is on: every AI feature is hidden and off."));
     } else {
-        println!("No AI is off: AI features are available.");
+        println!("{}", tr("No AI is off: AI features are available."));
     }
     Ok(())
 }
@@ -183,10 +190,10 @@ pub(super) fn desktop_entry(remove: bool) -> Result<(), Error> {
     settings.save()?;
     if remove {
         sunrise_launcher::desktop::remove()?;
-        println!("Removed Sunrise from the applications menu.");
+        println!("{}", tr("Removed Sunrise from the applications menu."));
     } else {
         sunrise_launcher::desktop::install(backend::exe_path())?;
-        println!("Sunrise is in the applications menu.");
+        println!("{}", tr("Sunrise is in the applications menu."));
     }
     Ok(())
 }

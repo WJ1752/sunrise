@@ -26,12 +26,15 @@ pub(super) fn links(as_json: bool) {
         json(serde_json::to_value(&links).unwrap());
     } else {
         for (name, url) in [
-            ("Website", &links.website),
-            ("Roadmap", &links.roadmap),
-            ("Documentation", &links.docs),
-            ("Discord", &links.discord),
+            (tr("Website"), &links.website),
+            (tr("Roadmap"), &links.roadmap),
+            (tr("Documentation"), &links.docs),
+            (tr("Discord"), &links.discord),
         ] {
-            println!("{name:<8} {}", if url.is_empty() { "(none)" } else { url });
+            println!(
+                "{name:<8} {}",
+                if url.is_empty() { tr("(none)") } else { url }
+            );
         }
     }
 }

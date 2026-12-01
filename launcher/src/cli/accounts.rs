@@ -27,15 +27,18 @@ pub(super) enum AccountCmd {
     Select { who: String },
 }
 
+pub(super) fn no_account(who: &str) -> String {
+    trf(
+        "No signed-in account {who}. See `sunrise-launcher account`.",
+        &[("who", who)],
+    )
+}
+
 /// `account …`: names and UUIDs only; tokens are never printed.
 pub(super) fn account_command(action: AccountCmd, as_json: bool) -> Result<(), Error> {
     let mut accounts = Accounts::load();
-    let find = |accounts: &Accounts, who: &str| {
-        accounts
-            .find(who)
-            .cloned()
-            .ok_or_else(|| format!("No signed-in account {who}. See `sunrise-launcher account`."))
-    };
+    let find =
+        |accounts: &Accounts, who: &str| accounts.find(who).cloned().ok_or_else(|| no_account(who));
     match action {
         AccountCmd::List => {
             if as_json {
@@ -50,8 +53,8 @@ pub(super) fn account_command(action: AccountCmd, as_json: bool) -> Result<(), E
                 }));
             } else if accounts.accounts.is_empty() {
                 println!(
-                    "No Microsoft account signed in. Play needs one that owns Minecraft: Java \
-                     Edition: sunrise-launcher account sign-in"
+                    "{}",
+                    tr("No Microsoft account signed in. Play needs one that owns Minecraft: Java Edition: sunrise-launcher account sign-in")
                 );
             } else {
                 for a in &accounts.accounts {
@@ -66,7 +69,7 @@ pub(super) fn account_command(action: AccountCmd, as_json: bool) -> Result<(), E
                         account::session::State::Retry => format!(": {}", status.message),
                         _ => String::new(),
                     };
-                    println!("{mark} {}  {}  {}{why}", a.name, a.uuid, status.label());
+                    println!("{mark} {}  {}  {}{why}", a.name, a.uuid, tr(status.label()));
                 }
                 if !accounts.has_owner(account::store()) {
                     println!(
@@ -82,9 +85,9 @@ pub(super) fn account_command(action: AccountCmd, as_json: bool) -> Result<(), E
             if as_json {
                 json(serde_json::to_value(&status).map_err(|e| e.to_string())?);
             } else if status.state != account::session::State::Ready {
-                return Err(format!("{}: {}", status.label(), status.message).into());
+                return Err(format!("{}: {}", tr(status.label()), status.message).into());
             } else {
-                println!("{}: {}", status.label(), status.message);
+                println!("{}: {}", tr(status.label()), status.message);
             }
         }
         AccountCmd::Session { who } => {
@@ -111,8 +114,15 @@ pub(super) fn account_command(action: AccountCmd, as_json: bool) -> Result<(), E
                             }));
                         } else {
                             eprintln!(
-                                "To sign {} in again, open {} in a browser and enter the code {}",
-                                a.name, code.verification_uri, code.user_code
+                                "{}",
+                                trf(
+                                    "To sign {name} in again, open {url} in a browser and enter the code {code}",
+                                    &[
+                                        ("name", &a.name),
+                                        ("url", &code.verification_uri),
+                                        ("code", &code.user_code),
+                                    ],
+                                )
                             );
                         }
                     }
@@ -124,22 +134,31 @@ pub(super) fn account_command(action: AccountCmd, as_json: bool) -> Result<(), E
             if as_json {
                 json(serde_json::json!({ "signed_in": signed_in.uuid }));
             } else {
-                println!("Signed in as {} again.", signed_in.name);
+                println!(
+                    "{}",
+                    trf("Signed in as {name} again.", &[("name", &signed_in.name)])
+                );
             }
         }
         AccountCmd::SignIn { target: None } => {
-            let client_id = account::client_id().ok_or(account::NOT_CONFIGURED)?;
+            let client_id = account::client_id().ok_or_else(|| tr(account::NOT_CONFIGURED))?;
             let ep = account::Endpoints::live();
             let code = account::device_code(&ep, &client_id)?;
             eprintln!(
-                "To sign in, open {} in a browser and enter the code {}",
-                code.verification_uri, code.user_code
+                "{}",
+                trf(
+                    "To sign in, open {url} in a browser and enter the code {code}",
+                    &[("url", &code.verification_uri), ("code", &code.user_code)],
+                )
             );
             let ms = account::wait_for_sign_in(&ep, &client_id, &code, &|| false)?;
             let (signed_in, secrets) = account::finish_sign_in(&ep, ms)?;
             accounts.add(account::store(), signed_in.clone(), &secrets)?;
             accounts.save()?;
-            println!("Signed in as {}.", signed_in.name);
+            println!(
+                "{}",
+                trf("Signed in as {name}.", &[("name", &signed_in.name)])
+            );
             if let Some(said) = account::no_keychain() {
                 eprintln!("{said}");
             }
@@ -148,13 +167,13 @@ pub(super) fn account_command(action: AccountCmd, as_json: bool) -> Result<(), E
             let a = find(&accounts, &who)?;
             accounts.remove(account::store(), &a.uuid)?;
             accounts.save()?;
-            println!("Signed out {}.", a.name);
+            println!("{}", trf("Signed out {name}.", &[("name", &a.name)]));
         }
         AccountCmd::Select { who } => {
             let a = find(&accounts, &who)?;
             accounts.play_as(&a.uuid)?;
             accounts.save()?;
-            println!("The game plays as {}.", a.name);
+            println!("{}", trf("The game plays as {name}.", &[("name", &a.name)]));
         }
     }
     Ok(())

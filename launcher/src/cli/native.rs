@@ -84,7 +84,8 @@ pub(super) fn build(args: NativeBuildArgs) -> Result<i32, Error> {
     native_mods::mixins_from_source(mixins_from_source);
     if catalog {
         native_permission(trust_native_code)?;
-        let destination = catalog_output.ok_or("--catalog requires --catalog-output")?;
+        let destination =
+            catalog_output.ok_or_else(|| tr("--catalog requires --catalog-output"))?;
         let destination = native_mods::catalog(&folder.expect("required by clap"), &destination)?;
         println!("{}", destination.display());
         return Ok(0);
