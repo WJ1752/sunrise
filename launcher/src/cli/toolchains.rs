@@ -29,12 +29,15 @@ pub(super) fn java(action: JavaCmd, as_json: bool) -> Result<(), Error> {
             if as_json {
                 json(serde_json::json!(all));
             } else if all.is_empty() {
-                println!("No Java yet. Sunrise downloads Mojang's when a profile needs it.");
+                println!(
+                    "{}",
+                    tr("No Java yet. Sunrise downloads Mojang's when a profile needs it.")
+                );
             } else {
                 for r in &all {
                     let from = match r.source {
-                        java::Source::Mojang => "Mojang's, downloaded by Sunrise",
-                        java::Source::Installed => "installed",
+                        java::Source::Mojang => tr("Mojang's, downloaded by Sunrise"),
+                        java::Source::Installed => tr("installed"),
                     };
                     println!("Java {}  ({from})\n  {}", r.version, r.home.display());
                 }
@@ -47,9 +50,14 @@ pub(super) fn java(action: JavaCmd, as_json: bool) -> Result<(), Error> {
                 json(serde_json::json!(runtime));
             } else {
                 println!(
-                    "Java {} is ready: {}",
-                    runtime.version,
-                    runtime.home.display()
+                    "{}",
+                    trf(
+                        "Java {version} is ready: {folder}",
+                        &[
+                            ("version", &runtime.version),
+                            ("folder", &runtime.home.display().to_string())
+                        ]
+                    )
                 );
             }
         }
@@ -74,15 +82,24 @@ pub(super) fn rust(action: RustCmd, as_json: bool) -> Result<(), Error> {
                 }));
             } else {
                 match (&installed, &version) {
-                    (Some(t), Some(v)) => println!("{v} in {}", t.dir.display()),
+                    (Some(t), Some(v)) => println!(
+                        "{}",
+                        trf(
+                            "{version} in {folder}",
+                            &[("version", v), ("folder", &t.dir.display().to_string())]
+                        )
+                    ),
                     _ => println!(
-                        "Rust {} is not installed (`sunrise-launcher rust install`).",
-                        rust::VERSION
+                        "{}",
+                        trf(
+                            "Rust {version} is not installed (`sunrise-launcher rust install`).",
+                            &[("version", rust::VERSION)]
+                        )
                     ),
                 }
                 println!(
                     "{}",
-                    linker.unwrap_or_else(|| "This computer can link the game.".into())
+                    linker.unwrap_or_else(|| tr("This computer can link the game.").into())
                 );
             }
         }
@@ -95,11 +112,23 @@ pub(super) fn rust(action: RustCmd, as_json: bool) -> Result<(), Error> {
                     eprintln!("{percent}%");
                 }
             })?;
-            println!("{} in {}", toolchain.version()?, toolchain.dir.display());
+            println!(
+                "{}",
+                trf(
+                    "{version} in {folder}",
+                    &[
+                        ("version", &toolchain.version()?),
+                        ("folder", &toolchain.dir.display().to_string())
+                    ]
+                )
+            );
         }
         RustCmd::Remove => {
             rust::remove()?;
-            println!("Removed the launcher's Rust toolchain and Cargo home.");
+            println!(
+                "{}",
+                tr("Removed the launcher's Rust toolchain and Cargo home.")
+            );
         }
     }
     Ok(())

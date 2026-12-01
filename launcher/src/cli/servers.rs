@@ -63,7 +63,10 @@ pub(super) fn servers(action: ServersCmd, as_json: bool) -> Result<(), Error> {
             .into_iter()
             .find(|e| e.name == which || e.dir == std::path::Path::new(which))
             .ok_or_else(|| {
-                format!("No server called {which}: `sunrise-launcher servers` lists them")
+                trf(
+                    "No server called {name}: `sunrise-launcher servers` lists them",
+                    &[("name", which)],
+                )
             })
     };
     match action {
@@ -81,14 +84,17 @@ pub(super) fn servers(action: ServersCmd, as_json: bool) -> Result<(), Error> {
                         .collect(),
                 ));
             } else if list.is_empty() {
-                println!("No server yet: sunrise-launcher servers create --accept-eula");
+                println!(
+                    "{}",
+                    tr("No server yet: sunrise-launcher servers create --accept-eula")
+                );
             }
             for e in list.iter().filter(|_| !as_json) {
                 println!(
                     "{}  ({}): {}",
                     e.name,
                     e.dir.display(),
-                    servers::status(&e.dir).phase
+                    tr(&servers::status(&e.dir).phase)
                 );
             }
         }
@@ -128,15 +134,27 @@ pub(super) fn servers(action: ServersCmd, as_json: bool) -> Result<(), Error> {
             if as_json {
                 json(serde_json::json!({ "name": entry.name, "dir": entry.dir }));
             } else {
-                println!("Created {} in {}", entry.name, entry.dir.display());
+                println!(
+                    "{}",
+                    trf(
+                        "Created {name} in {folder}",
+                        &[
+                            ("name", &entry.name),
+                            ("folder", &entry.dir.display().to_string())
+                        ]
+                    )
+                );
             }
         }
         ServersCmd::SetUp { version } => {
             let tag = backend::resolve_version(version.as_deref())?;
             servers::set_up(&tag).map_err(String::from)?;
             println!(
-                "Servers run Sunrise {}",
-                servers::runtime_release().unwrap_or(tag)
+                "{}",
+                trf(
+                    "Servers run Sunrise {version}",
+                    &[("version", &servers::runtime_release().unwrap_or(tag))]
+                )
             );
         }
         ServersCmd::Run { server, args } => {
@@ -146,16 +164,25 @@ pub(super) fn servers(action: ServersCmd, as_json: bool) -> Result<(), Error> {
                 .status()
                 .map_err(|e| e.to_string())?;
             if !status.success() {
-                return Err(format!("sunrise-server exited with {status}").into());
+                return Err(trf(
+                    "sunrise-server exited with {status}",
+                    &[("status", &status.to_string())],
+                )
+                .into());
             }
         }
         ServersCmd::Forget { server } => {
             let entry = find(&server)?;
             servers::forget(&entry.dir)?;
             println!(
-                "{} is off the list; its folder stays in {}",
-                entry.name,
-                entry.dir.display()
+                "{}",
+                trf(
+                    "{name} is off the list; its folder stays in {folder}",
+                    &[
+                        ("name", &entry.name),
+                        ("folder", &entry.dir.display().to_string())
+                    ]
+                )
             );
         }
     }
@@ -207,7 +234,13 @@ pub(super) fn multiplayer(action: MultiplayerCmd, as_json: bool) -> Result<(), E
                         .collect(),
                 );
             } else if servers.is_empty() {
-                println!("No servers in {}", home.join("servers.dat").display());
+                println!(
+                    "{}",
+                    trf(
+                        "No servers in {path}",
+                        &[("path", &home.join("servers.dat").display().to_string())]
+                    )
+                );
             }
             for (i, s) in servers.iter().enumerate().filter(|_| !as_json) {
                 println!("{}. {} ({})", i + 1, s.name, s.ip);
@@ -222,7 +255,10 @@ pub(super) fn multiplayer(action: MultiplayerCmd, as_json: bool) -> Result<(), E
             let mut list = server_list::List::load(&home);
             list.add(name.as_deref().unwrap_or(""), &address)?;
             list.save(&home)?;
-            println!("Added {}.", address.trim());
+            println!(
+                "{}",
+                trf("Added {address}.", &[("address", address.trim())])
+            );
         }
         MultiplayerCmd::Remove { server, instance } => {
             let home = home(instance)?;
@@ -230,7 +266,13 @@ pub(super) fn multiplayer(action: MultiplayerCmd, as_json: bool) -> Result<(), E
             let (i, _) = server_list::find(&list, &server)?;
             let gone = list.remove(i)?;
             list.save(&home)?;
-            println!("Removed {} ({}).", gone.name, gone.ip);
+            println!(
+                "{}",
+                trf(
+                    "Removed {name} ({address}).",
+                    &[("name", &gone.name), ("address", &gone.ip)]
+                )
+            );
         }
     }
     Ok(())

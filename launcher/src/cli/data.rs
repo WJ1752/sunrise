@@ -51,9 +51,9 @@ pub(super) fn data(action: DataCmd, as_json: bool) -> Result<(), Error> {
             return Ok(true);
         }
         if !std::io::stdin().is_terminal() {
-            return Err("Add --yes to send it without asking.".into());
+            return Err(tr("Add --yes to send it without asking.").into());
         }
-        eprint!("Send this? [y/N] ");
+        eprint!("{}", tr("Send this? [y/N] "));
         let mut line = String::new();
         std::io::stdin()
             .read_line(&mut line)
@@ -69,16 +69,25 @@ pub(super) fn data(action: DataCmd, as_json: bool) -> Result<(), Error> {
             }
             let consent = telemetry::consent();
             if consent.needs_asking() {
-                println!("Not answered yet: nothing is collected.");
+                println!("{}", tr("Not answered yet: nothing is collected."));
             }
             for (kind, name, _, _) in telemetry::SWITCHES {
                 let on = consent.allows(kind);
-                println!("{name}: {}", if on { "on" } else { "off" });
+                println!("{}: {}", tr(name), tr(if on { "on" } else { "off" }));
             }
-            println!("Waiting to be sent: {}", status["waiting"]);
+            println!(
+                "{}",
+                trf(
+                    "Waiting to be sent: {count}",
+                    &[("count", &status["waiting"].to_string())]
+                )
+            );
             match sunrise_launcher_telemetry::endpoint() {
-                Some(url) => println!("Server: {url}"),
-                None => println!("Server: turned off (SUNRISE_TELEMETRY_URL=off), nothing is sent"),
+                Some(url) => println!("{}", trf("Server: {url}", &[("url", &url)])),
+                None => println!(
+                    "{}",
+                    tr("Server: turned off (SUNRISE_TELEMETRY_URL=off), nothing is sent")
+                ),
             }
         }
         DataCmd::Allow { kinds } => {

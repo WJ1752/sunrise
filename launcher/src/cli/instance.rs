@@ -265,7 +265,10 @@ pub(super) fn instance(action: InstanceCmd, as_json: bool) -> Result<(), Error> 
             let gone = instances::delete(&instance)?;
             match as_json {
                 true => json(serde_json::json!({"deleted": gone.id, "trashed": gone.work})),
-                false => println!("{} is in the Trash.", gone.name),
+                false => println!(
+                    "{}",
+                    trf("{name} is in the Trash.", &[("name", &gone.name)])
+                ),
             }
         }
         InstanceCmd::Rename { instance, name } => {
@@ -360,13 +363,20 @@ fn groups(action: GroupCmd, as_json: bool) -> Result<(), Error> {
         for g in &all {
             let inside = g["profiles"].as_array().map_or(0, Vec::len);
             let folded = if g["collapsed"] == true {
-                "  (folded)"
+                tr("  (folded)")
             } else {
                 ""
             };
             println!(
-                "{}  {inside} profiles{folded}",
-                g["group"].as_str().unwrap_or("")
+                "{}",
+                trf(
+                    "{group}  {count} profiles{folded}",
+                    &[
+                        ("group", g["group"].as_str().unwrap_or("")),
+                        ("count", &inside.to_string()),
+                        ("folded", folded),
+                    ],
+                )
             );
         }
     }
@@ -465,7 +475,13 @@ fn line(i: &instances::Instance, selected: bool) {
         None => String::new(),
     };
     let played = match i.last_played {
-        Some(_) => format!("  {} played", instances::play_time(i.played)),
+        Some(_) => format!(
+            "  {}",
+            trf(
+                "{time} played",
+                &[("time", &instances::play_time(i.played))]
+            )
+        ),
         None => String::new(),
     };
     println!(
@@ -492,7 +508,7 @@ fn list_imports(as_json: bool) {
         return;
     }
     if all.is_empty() {
-        println!("No other launchers found on this computer.");
+        println!("{}", tr("No other launchers found on this computer."));
     }
     for f in &all {
         let c = &f.contents;
@@ -500,21 +516,32 @@ fn list_imports(as_json: bool) {
             .played_secs
             .map(|s| {
                 format!(
-                    ", {} played",
-                    instances::play_time(std::time::Duration::from_secs(s))
+                    ", {}",
+                    trf(
+                        "{time} played",
+                        &[(
+                            "time",
+                            &instances::play_time(std::time::Duration::from_secs(s))
+                        )],
+                    )
                 )
             })
             .unwrap_or_default();
+        let options = if c.options { tr(", options") } else { "" };
+        let servers = if c.servers { tr(", servers") } else { "" };
         println!(
-            "{}  {}\n    {} worlds, {} resource packs, {} shader packs, {} screenshots{}{}{played}\n    {}",
+            "{}  {}\n    {}{options}{servers}{played}\n    {}",
             f.key(),
             f.version.as_deref().unwrap_or(""),
-            c.worlds,
-            c.resource_packs,
-            c.shader_packs,
-            c.screenshots,
-            if c.options { ", options" } else { "" },
-            if c.servers { ", servers" } else { "" },
+            trf(
+                "{worlds} worlds, {resources} resource packs, {shaders} shader packs, {screenshots} screenshots",
+                &[
+                    ("worlds", &c.worlds.to_string()),
+                    ("resources", &c.resource_packs.to_string()),
+                    ("shaders", &c.shader_packs.to_string()),
+                    ("screenshots", &c.screenshots.to_string()),
+                ],
+            ),
             f.folder.display()
         );
     }
@@ -628,10 +655,16 @@ fn launch(args: LaunchArgs, as_json: bool) -> Result<(), Error> {
     for (on, has, name) in [
         (gamemode, found.gamemode, "GameMode (gamemoderun)"),
         (mangohud, found.mangohud, "MangoHud"),
-        (dedicated_gpu, found.two_gpus, "A second graphics card"),
+        (dedicated_gpu, found.two_gpus, tr("A second graphics card")),
     ] {
         if on == Some(true) && !has {
-            eprintln!("{name} isn't on this computer: the switch does nothing until it is.");
+            eprintln!(
+                "{}",
+                trf(
+                    "{name} isn't on this computer: the switch does nothing until it is.",
+                    &[("name", name)],
+                )
+            );
         }
     }
     let changing = pre_launch.is_some()
@@ -684,9 +717,13 @@ fn shortcut(instance: Option<String>, remove: bool, as_json: bool) -> Result<(),
     if as_json {
         json(serde_json::json!({ "instance": i.id, "paths": paths }));
     } else if remove && paths.is_empty() {
-        println!("{} has no shortcut.", i.name);
+        println!("{}", trf("{name} has no shortcut.", &[("name", &i.name)]));
     } else {
-        let did = if remove { "Moved to the trash" } else { "Made" };
+        let did = if remove {
+            tr("Moved to the trash")
+        } else {
+            tr("Made")
+        };
         for path in paths {
             println!("{did}: {}", path.display());
         }
@@ -703,10 +740,11 @@ fn import_file(file: PathBuf, instance: Option<String>, as_json: bool) -> Result
                 json(value(&i, false));
             } else {
                 println!(
-                    "Made the profile {} in {}: sunrise-launcher instance select \"{}\"",
-                    i.name,
-                    i.home.display(),
-                    i.name
+                    "{}",
+                    trf(
+                        "Made the profile {name} in {path}: sunrise-launcher instance select \"{name}\"",
+                        &[("name", &i.name), ("path", &i.home.display().to_string())],
+                    )
                 );
             }
         }
@@ -718,7 +756,13 @@ fn import_file(file: PathBuf, instance: Option<String>, as_json: bool) -> Result
             if as_json {
                 json(serde_json::json!({ "version": tag }));
             } else {
-                println!("Imported the build as {tag}, and selected it.");
+                println!(
+                    "{}",
+                    trf(
+                        "Imported the build as {tag}, and selected it.",
+                        &[("tag", &tag)]
+                    )
+                );
             }
         }
         Dropped::Pack(_) => {
@@ -728,15 +772,17 @@ fn import_file(file: PathBuf, instance: Option<String>, as_json: bool) -> Result
             };
             let p = sunrise_launcher::packs::add(&i.home, &file)?;
             println!(
-                "Added {} to {}: turn it on with sunrise-launcher packs on",
-                p.title, i.name
+                "{}",
+                trf(
+                    "Added {pack} to {profile}: turn it on with sunrise-launcher packs on",
+                    &[("pack", &p.title), ("profile", &i.name)],
+                )
             );
         }
         Dropped::DataPack => {
-            return Err(format!(
-                "{} is a data pack: put it into a world with sunrise-launcher worlds \
-                         datapack-add <world> <file>",
-                file.display()
+            return Err(trf(
+                "{path} is a data pack: put it into a world with sunrise-launcher worlds datapack-add <world> <file>",
+                &[("path", &file.display().to_string())],
             )
             .into());
         }
@@ -773,15 +819,22 @@ fn export_profile(
             "worlds": done.worlds,
         }));
     } else {
+        let worlds = if done.worlds.is_empty() {
+            String::new()
+        } else {
+            trf(", worlds: {worlds}", &[("worlds", &done.worlds.join(", "))])
+        };
         println!(
-            "Exported {} to {}: {} files{}.",
-            i.name,
-            done.path.display(),
-            done.copied,
-            match done.worlds.is_empty() {
-                true => String::new(),
-                false => format!(", worlds: {}", done.worlds.join(", ")),
-            }
+            "{}",
+            trf(
+                "Exported {name} to {path}: {count} files{worlds}.",
+                &[
+                    ("name", &i.name),
+                    ("path", &done.path.display().to_string()),
+                    ("count", &done.copied.to_string()),
+                    ("worlds", &worlds),
+                ],
+            )
         );
     }
     Ok(())
@@ -803,19 +856,23 @@ fn print_launch(i: &instances::Instance, found: &launch::Found, as_json: bool) {
         println!(
             "{}: {}",
             i.name,
-            launch::summary(l).unwrap_or("nothing around the game".into())
+            launch::summary(l).unwrap_or_else(|| tr("nothing around the game").into())
         );
         println!("  pre-launch: {}", l.pre_launch);
         println!("  wrapper:    {}", l.wrapper);
         println!("  env:        {}", launch::env_line(&l.env));
         println!("  post-exit:  {}", l.post_exit);
-        let yes = |b: bool| if b { "on" } else { "off" };
+        let yes = |b: bool| if b { tr("on") } else { tr("off") };
         for (name, on, has) in [
             ("gamemode:", l.gamemode, found.gamemode),
             ("mangohud:", l.mangohud, found.mangohud),
             ("gpu:", l.dedicated_gpu, found.two_gpus),
         ] {
-            let note = if has { "" } else { " (not on this computer)" };
+            let note = if has {
+                ""
+            } else {
+                tr(" (not on this computer)")
+            };
             println!("  {name:<11} {}{note}", yes(on));
         }
     }

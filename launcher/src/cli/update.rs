@@ -6,10 +6,17 @@ pub(super) fn update(check: bool, as_json: bool) -> Result<(), Error> {
     // A feed that couldn't be read is never "up to date": its error is printed, and the command fails after the other feed's result.
     let failed = || match (&updates.sunrise_error, &updates.launcher_error) {
         (None, None) => Ok(()),
-        (Some(e), None) => Err(format!("Sunrise's update check failed: {e}")),
-        (None, Some(e)) => Err(format!("The launcher's update check failed: {e}")),
-        (Some(s), Some(l)) => Err(format!(
-            "Both update checks failed: Sunrise's ({s}) and the launcher's ({l})"
+        (Some(e), None) => Err(trf(
+            "Sunrise's update check failed: {error}",
+            &[("error", e)],
+        )),
+        (None, Some(e)) => Err(trf(
+            "The launcher's update check failed: {error}",
+            &[("error", &e.to_string())],
+        )),
+        (Some(s), Some(l)) => Err(trf(
+            "Both update checks failed: Sunrise's ({game}) and the launcher's ({launcher})",
+            &[("game", s), ("launcher", &l.to_string())],
         )),
     };
     if as_json && check {
@@ -27,13 +34,19 @@ pub(super) fn update(check: bool, as_json: bool) -> Result<(), Error> {
         return failed().map_err(Error::from);
     }
     match &updates.sunrise {
-        None if updates.sunrise_error.is_some() => println!("Sunrise: not checked."),
-        None => println!("Sunrise: up to date."),
-        Some(r) if check => println!("Sunrise: {} is available.", r.tag),
+        None if updates.sunrise_error.is_some() => println!("{}", tr("Sunrise: not checked.")),
+        None => println!("{}", tr("Sunrise: up to date.")),
+        Some(r) if check => println!(
+            "{}",
+            trf("Sunrise: {version} is available.", &[("version", &r.tag)])
+        ),
         Some(r) => {
-            let tag =
-                backend::install_tag(&r.tag, true, progress(format!("Installing {}", r.tag)))?;
-            println!("Sunrise: installed {tag}.");
+            let tag = backend::install_tag(
+                &r.tag,
+                true,
+                progress(trf("Installing {version}", &[("version", &r.tag)])),
+            )?;
+            println!("{}", trf("Sunrise: installed {tag}.", &[("tag", &tag)]));
         }
     }
     if let Some(url) = backend::MANUAL_LAUNCHER_RELEASES {
@@ -51,20 +64,47 @@ pub(super) fn update(check: bool, as_json: bool) -> Result<(), Error> {
         return failed().map_err(Error::from);
     }
     match &updates.launcher {
-        None if updates.launcher_error.is_some() => println!("Launcher: not checked."),
-        None => println!("Launcher: {} is up to date.", backend::VERSION),
+        None if updates.launcher_error.is_some() => println!("{}", tr("Launcher: not checked.")),
+        None => println!(
+            "{}",
+            trf(
+                "Launcher: {version} is up to date.",
+                &[("version", backend::VERSION)]
+            )
+        ),
         Some(r) => {
             let version = backend::launcher_version(&r.tag).unwrap_or_default();
             if check {
                 println!(
-                    "Launcher: {version} is available (this is {}).",
-                    backend::VERSION
+                    "{}",
+                    trf(
+                        "Launcher: {version} is available (this is {current}).",
+                        &[("version", version), ("current", backend::VERSION)]
+                    )
                 );
             } else if !backend::self_update_allowed() {
-                println!("Launcher: {version} is available; this build does not replace itself.");
+                println!(
+                    "{}",
+                    trf(
+                        "Launcher: {version} is available; this build does not replace itself.",
+                        &[("version", version)]
+                    )
+                );
             } else {
-                backend::self_update(r, progress(format!("Updating the launcher to {version}")))?;
-                println!("Launcher: updated to {version}. Restart the launcher to use it.");
+                backend::self_update(
+                    r,
+                    progress(trf(
+                        "Updating the launcher to {version}",
+                        &[("version", version)],
+                    )),
+                )?;
+                println!(
+                    "{}",
+                    trf(
+                        "Launcher: updated to {version}. Restart the launcher to use it.",
+                        &[("version", version)]
+                    )
+                );
             }
         }
     }

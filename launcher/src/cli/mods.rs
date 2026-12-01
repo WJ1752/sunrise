@@ -296,17 +296,25 @@ fn list(scope: &Scope, as_json: bool) -> Result<(), Error> {
     if as_json {
         json(list.iter().map(entry_json).collect());
     } else if list.is_empty() && github_mods::origins(home).is_empty() {
-        println!("Nothing installed from the browser yet: sunrise-launcher mods search <text>");
+        println!(
+            "{}",
+            tr("Nothing installed from the browser yet: sunrise-launcher mods search <text>")
+        );
     }
     for o in sunrise_launcher::github_mods::origins(home)
         .iter()
         .filter(|_| !as_json)
     {
         println!(
-            "{} {}  (native mod, from GitHub: {})\n  {}",
-            o.id,
-            o.version,
-            o.label(),
+            "{}\n  {}",
+            trf(
+                "{id} {version}  (native mod, from GitHub: {source})",
+                &[
+                    ("id", &o.id),
+                    ("version", &o.version),
+                    ("source", &o.label())
+                ],
+            ),
             o.source_url()
         );
     }
@@ -316,7 +324,7 @@ fn list(scope: &Scope, as_json: bool) -> Result<(), Error> {
   {}  {}",
             e.title,
             e.number,
-            e.source.label(),
+            tr(e.source.label()),
             e.slug,
             e.file,
             e.checksum
@@ -379,12 +387,11 @@ fn search(
         for p in &found {
             let support = p.support(&query.game);
             println!(
-                "{}  ({})  {} · {} downloads
-  {}",
+                "{}  ({})  {} · {}\n  {}",
                 p.title,
                 p.slug,
-                support.label(),
-                p.downloads,
+                tr(support.label()),
+                trf("{count} downloads", &[("count", &p.downloads.to_string())]),
                 p.summary
             );
             if datapack {
@@ -428,7 +435,11 @@ fn install(
         return install_datapack(instance, game, &source, &p, world, everything, as_json);
     }
     if p.kind == Kind::DataPack {
-        return Err(format!("{} is a data pack: say which world with --world.", p.title).into());
+        return Err(trf(
+            "{name} is a data pack: say which world with --world.",
+            &[("name", &p.title)],
+        )
+        .into());
     }
     if p.kind == Kind::Mod {
         return Err(tr("Only Sunrise registry mods can be installed by the browser.").into());
@@ -468,8 +479,8 @@ fn update(
         .collect();
     if chosen.is_empty() {
         return Err(match project {
-            Some(n) => format!("{n} wasn't installed by the browser."),
-            None => "Nothing installed from the browser yet.".into(),
+            Some(n) => trf("{name} wasn't installed by the browser.", &[("name", &n)]),
+            None => tr("Nothing installed from the browser yet.").into(),
         }
         .into());
     }
@@ -543,25 +554,40 @@ fn update_github(
     }
     if origins.is_empty() {
         return Err(match id {
-            Some(i) => format!("{i} wasn't installed from GitHub."),
-            None => {
-                "No native mod was installed from GitHub: sunrise-launcher mods add-github <url>"
-                    .into()
-            }
+            Some(i) => trf("{id} wasn't installed from GitHub.", &[("id", &i)]),
+            None => tr(
+                "No native mod was installed from GitHub: sunrise-launcher mods add-github <url>",
+            )
+            .into(),
         }
         .into());
     }
     for o in origins {
         let latest = github_mods::resolve(&o.follows(), &github_mods::api)?;
         if !github_mods::is_update(&o, &latest) {
-            println!("{} {}: up to date ({}).", o.id, o.version, o.label());
+            println!(
+                "{}",
+                trf(
+                    "{id} {version}: up to date ({source}).",
+                    &[
+                        ("id", &o.id),
+                        ("version", &o.version),
+                        ("source", &o.label())
+                    ],
+                )
+            );
             continue;
         }
         println!(
-            "{}: {} is available (now {}).",
-            o.id,
-            latest.label(),
-            o.label()
+            "{}",
+            trf(
+                "{id}: {version} is available (now {current}).",
+                &[
+                    ("id", &o.id),
+                    ("version", &latest.label()),
+                    ("current", &o.label())
+                ],
+            )
         );
         if !check {
             github_native(GithubInstall {
@@ -590,7 +616,13 @@ fn remove(
     let installed = list.lookup(&project);
     if let Some(row) = installed.filter(|row| row.kind != Kind::Mod) {
         let entry = installed::remove_pack(home, row)?;
-        println!("Removed {} ({}).", entry.title, entry.file);
+        println!(
+            "{}",
+            trf(
+                "Removed {name} ({file}).",
+                &[("name", &entry.title), ("file", &entry.file)],
+            )
+        );
     } else {
         if instance.kind == instances::Kind::Pack {
             return Err(tr("This pack controls which mods it installs.").into());
@@ -658,7 +690,11 @@ fn switch_mod(scope: &Scope, project: String, on: bool) -> Result<(), Error> {
                     .cloned()
             })
         {
-            return Err(format!("{} was taken down: {}", e.title, r.reason).into());
+            return Err(trf(
+                "{name} was taken down: {reason}",
+                &[("name", &e.title), ("reason", &r.reason)],
+            )
+            .into());
         }
     }
     if let Some(profile) = profile {
@@ -667,12 +703,16 @@ fn switch_mod(scope: &Scope, project: String, on: bool) -> Result<(), Error> {
             .into_iter()
             .next()
         {
-            return Err(format!("{}: {}.", e.title, reason.label()).into());
+            return Err(format!("{}: {}.", e.title, tr(reason.label())).into());
         }
     } else {
         sunrise_launcher::browser::mod_list::set_enabled(home, id, false)?;
     }
-    println!("{} is {}.", e.title, if on { "on" } else { "off" });
+    let state = if on { tr("on") } else { tr("off") };
+    println!(
+        "{}",
+        trf("{mod} is {state}.", &[("mod", &e.title), ("state", state)])
+    );
     Ok(())
 }
 
@@ -887,12 +927,16 @@ fn install_datapack(
         }));
     } else {
         println!(
-            "{} {} is in {}'s data packs as {}: the game turns it on when the world \
-                         opens. {}",
-            p.title,
-            done.number,
-            world.name,
-            done.pack.file,
+            "{} {}",
+            trf(
+                "{name} {version} is in {world}'s data packs as {file}: the game turns it on when the world opens.",
+                &[
+                    ("name", &p.title),
+                    ("version", &done.number),
+                    ("world", &world.name),
+                    ("file", &done.pack.file),
+                ],
+            ),
             done.coverage.summary()
         );
     }
@@ -998,9 +1042,25 @@ fn report_updates(
             continue;
         };
         match status {
-            PackUpdate::Current => println!("{} {}: up to date.", e.title, e.number),
+            PackUpdate::Current => println!(
+                "{}",
+                trf(
+                    "{name} {version}: up to date.",
+                    &[("name", &e.title), ("version", &e.number)],
+                )
+            ),
             PackUpdate::Available(number) => {
-                println!("{} {}: {number} is available.", e.title, e.number)
+                println!(
+                    "{}",
+                    trf(
+                        "{name} {current}: {version} is available.",
+                        &[
+                            ("name", &e.title),
+                            ("current", &e.number),
+                            ("version", &number)
+                        ],
+                    )
+                )
             }
             PackUpdate::Updated(entries) => {
                 for done in entries {
