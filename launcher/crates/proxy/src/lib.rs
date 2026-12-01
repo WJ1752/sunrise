@@ -8,7 +8,8 @@ use std::ffi::OsString;
 use std::fmt;
 use std::net::Ipv6Addr;
 use std::num::NonZeroU16;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
+use ureq::rustls;
 use url::Url;
 
 mod launcher;
@@ -19,6 +20,21 @@ type Agents = HashMap<AgentKey, ureq::Agent>;
 
 /// A fresh agent starts a new connection pool, so reuse agents with the same settings.
 static KEPT: LazyLock<Mutex<Agents>> = LazyLock::new(Mutex::default);
+
+// Use local trust for networks with a private CA, alongside the bundled public roots.
+static TLS: LazyLock<Arc<rustls::ClientConfig>> = LazyLock::new(|| {
+    let mut roots = rustls::RootCertStore::empty();
+    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    roots.add_parsable_certificates(rustls_native_certs::load_native_certs().certs);
+    let provider = rustls::crypto::ring::default_provider();
+    Arc::new(
+        rustls::ClientConfig::builder_with_provider(provider.into())
+            .with_safe_default_protocol_versions()
+            .expect("ring supports the default TLS versions")
+            .with_root_certificates(roots)
+            .with_no_client_auth(),
+    )
+});
 
 #[derive(PartialEq, Eq, Hash)]
 struct AgentKey {
@@ -75,7 +91,8 @@ fn agent_for(
     let selected = select(url, setting, &no_proxy(), |name| std::env::var_os(name))?;
     let mut agents = KEPT.lock().unwrap_or_else(|e| e.into_inner());
     keep(&mut agents, slot, selected, |proxy| {
-        let builder = configure(ureq::AgentBuilder::new()).try_proxy_from_env(false);
+        let builder = configure(ureq::AgentBuilder::new().tls_config(Arc::clone(&TLS)))
+            .try_proxy_from_env(false);
         match proxy {
             Some(proxy) => builder.proxy(proxy).build(),
             None => builder.build(),

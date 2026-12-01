@@ -383,6 +383,9 @@ pub fn refresh_launcher_update() -> Result<Option<Release>, LauncherCheckError> 
 fn checked_launcher_update(
     policy: crate::github::CachePolicy,
 ) -> Result<Option<Release>, LauncherCheckError> {
+    if super::MANUAL_LAUNCHER_RELEASES.is_some() {
+        return Ok(None);
+    }
     let list = crate::github::release_list(LAUNCHER_REPO, policy)
         .map_err(LauncherCheckError::Unavailable)?;
     let Some(asset) = launcher_asset() else {

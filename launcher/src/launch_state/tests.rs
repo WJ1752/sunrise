@@ -330,6 +330,7 @@ fn a_problem_is_one_sentence_with_details_when_there_is_more() {
     assert_eq!(view.said.as_deref(), Some("The build failed."));
     assert!(view.failed);
     let details = Act::Notice {
+        lead: None,
         text: LONG.into(),
         way_out: None,
     };
@@ -367,6 +368,7 @@ fn missing_game_files_are_fixed_by_choosing_the_folder() {
     }
     .view();
     let fix = Act::Notice {
+        lead: None,
         text: "Minecraft was not found here.".into(),
         way_out: Some(WayOut::MinecraftFolder),
     };
@@ -388,6 +390,7 @@ fn a_build_that_is_gone_is_fixed_by_the_newest_of_its_channel_once_idle() {
     assert_eq!(
         gone.view().act,
         Some(Act::Notice {
+            lead: None,
             text: "No mod tools for it.".into(),
             way_out: Some(WayOut::Newest(instances::Channel::Nightly)),
         })
@@ -775,6 +778,7 @@ fn the_way_out_is_the_said_problems_own() {
     // The game's files not found: Fix… to the folder chooser, with the raw text whole.
     let view = raised(STEPS[1].0, missing);
     let fix = Act::Notice {
+        lead: view.said.clone(),
         text: missing.into(),
         way_out: Some(WayOut::MinecraftFolder),
     };
@@ -796,6 +800,7 @@ fn the_way_out_is_the_said_problems_own() {
     assert_eq!(
         both.act,
         Some(Act::Notice {
+            lead: both.said.clone(),
             text: OFFLINE.into(),
             way_out: None,
         })
@@ -807,9 +812,11 @@ fn the_way_out_is_the_said_problems_own() {
         build_gone: Some(instances::Channel::Stable),
         ..idle()
     };
+    let gone = gone.view();
     assert_eq!(
-        gone.view().act,
+        gone.act,
         Some(Act::Notice {
+            lead: gone.said.clone(),
             text: OFFLINE.into(),
             way_out: Some(WayOut::Newest(instances::Channel::Stable)),
         })
@@ -823,6 +830,7 @@ fn the_way_out_is_the_said_problems_own() {
     assert_eq!(
         behind.act,
         Some(Act::Notice {
+            lead: behind.said.clone(),
             text: "exit status: 101".into(),
             way_out: None,
         })
@@ -856,6 +864,7 @@ fn an_interrupted_game_install_has_a_plain_message_and_exact_profile_folder() {
     assert_eq!(
         view.act,
         Some(Act::Notice {
+            lead: None,
             text: detail,
             way_out: Some(WayOut::ProfileFolder(folder)),
         })

@@ -47,15 +47,27 @@ pub(super) fn releases(as_json: bool) -> Result<i32, Error> {
 }
 
 pub(super) fn install(tag: String, as_json: bool) -> Result<(), Error> {
-    let label = format!("Installing {tag}");
+    let label = trf("Installing {build}", &[("build", &tag)]);
     let tag =
         progress::install_progress(&label, |report| backend::install_tag(&tag, false, report))?;
     if as_json {
         json(serde_json::json!({ "installed": tag, "prepared": backend::check_prepared(&tag) }));
     } else if backend::check_prepared(&tag) {
-        println!("Installed {tag}. It is prepared already, from another installed version.");
+        println!(
+            "{}",
+            trf(
+                "Installed {tag}. It is prepared already, from another installed version.",
+                &[("tag", &tag)],
+            )
+        );
     } else {
-        println!("Installed {tag}. Prepare it next: sunrise-launcher prepare --version {tag}");
+        println!(
+            "{}",
+            trf(
+                "Installed {tag}. Prepare it next: sunrise-launcher prepare --version {tag}",
+                &[("tag", &tag)],
+            )
+        );
     }
     Ok(())
 }

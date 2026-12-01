@@ -339,6 +339,7 @@ mod tests {
         assert_eq!(
             view.act,
             Some(Act::Notice {
+                lead: view.said.clone(),
                 text: detail,
                 way_out: None
             })

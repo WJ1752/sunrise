@@ -64,9 +64,18 @@ pub(super) fn launcher_asset_running_from(appimage: bool) -> Option<&'static str
     }
 }
 
-/// Development builds and `SUNRISE_LAUNCHER_NO_SELF_UPDATE` never replace themselves.
+/// The download page for builds with manually installed launcher updates.
+pub const MANUAL_LAUNCHER_RELEASES: Option<&str> = if cfg!(feature = "manual-launcher-updates") {
+    Some("https://github.com/WJ1752/sunrise/releases")
+} else {
+    None
+};
+
+/// Manual-update builds, development builds and `SUNRISE_LAUNCHER_NO_SELF_UPDATE` never replace themselves.
 pub fn self_update_allowed() -> bool {
-    !cfg!(debug_assertions) && std::env::var_os("SUNRISE_LAUNCHER_NO_SELF_UPDATE").is_none()
+    MANUAL_LAUNCHER_RELEASES.is_none()
+        && !cfg!(debug_assertions)
+        && std::env::var_os("SUNRISE_LAUNCHER_NO_SELF_UPDATE").is_none()
 }
 
 /// The version in `sunrise-launcher --version`'s output (`sunrise-launcher 0.1.5`).
@@ -501,6 +510,11 @@ pub fn stage_update_cancellable(
     stop: Option<&crate::native_mods::Cancellation>,
     progress: impl Fn(f32),
 ) -> Result<Option<Staged>, StageUpdateError> {
+    if MANUAL_LAUNCHER_RELEASES.is_some() {
+        return Err(StageUpdateError::Download(
+            crate::i18n::tr("Download launcher updates manually from GitHub.").into(),
+        ));
+    }
     stage_update_stoppable(release, stop, progress, fetch_small)
 }
 
@@ -596,6 +610,9 @@ fn fill_stage(
 /// Puts a [`stage_update`]d launcher where this one runs from: the AppImage, the `.app` bundle
 /// or the binary. [`place_checked`] calls this with the bytes it has just checked.
 pub fn place_staged(staged: &Staged) -> Result<(), String> {
+    if MANUAL_LAUNCHER_RELEASES.is_some() {
+        return Err(crate::i18n::tr("Download launcher updates manually from GitHub.").into());
+    }
     let new = &staged.payload;
     if let Some(appimage) = appimage_path() {
         replace_binary(new, &appimage).map_err(|e| {

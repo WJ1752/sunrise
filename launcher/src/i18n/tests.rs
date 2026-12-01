@@ -111,6 +111,11 @@ fn strings() -> (BTreeSet<String>, BTreeSet<String>) {
         .map(|(path, text)| (path.as_path(), text.parse().expect("valid Rust tokens")))
         .collect();
     let (mut asked, mut all) = (BTreeSet::new(), BTreeSet::new());
+    for (path, text) in &files {
+        if path == &root.join("src/cli.rs") || path.starts_with(root.join("src/cli")) {
+            cli_help_docs(text, &mut all);
+        }
+    }
     let mut helpers = Vec::new();
     for (path, tokens) in &parsed {
         strings_in(tokens.clone(), &mut asked, &mut all);
@@ -122,6 +127,27 @@ fn strings() -> (BTreeSet<String>, BTreeSet<String>) {
     // An empty label or a lone "…" passed to a helper is no text to translate.
     asked.retain(|key| key.chars().any(char::is_alphabetic));
     (asked, all)
+}
+
+/// Clap joins a command or argument's doc comments into its help text. The first paragraph
+/// supplies short help without its final period. Long help preserves the paragraph breaks.
+fn cli_help_docs(text: &str, all: &mut BTreeSet<String>) {
+    let lines: Vec<_> = text.lines().map(str::trim_start).collect();
+    for block in lines.split(|line| !line.starts_with("///")) {
+        let comments: Vec<_> = block
+            .iter()
+            .map(|line| line.trim_start_matches('/').trim())
+            .collect();
+        let paragraphs: Vec<_> = comments
+            .split(|line| line.is_empty())
+            .filter(|paragraph| !paragraph.is_empty())
+            .map(|paragraph| paragraph.join(" "))
+            .collect();
+        if let Some(first) = paragraphs.first() {
+            all.insert(first.strip_suffix('.').unwrap_or(first).to_owned());
+            all.insert(paragraphs.join("\n\n"));
+        }
+    }
 }
 
 /// A function or closure that hands one of its parameters straight to `tr` or `trf`
@@ -545,6 +571,27 @@ fn the_english_catalog_lists_every_key() {
     );
     for (key, said) in &english {
         assert_eq!(key, said, "lang/en.json maps a key to other text");
+    }
+}
+
+#[test]
+fn the_chinese_catalog_covers_the_launcher() {
+    let english = table(Language::English);
+    let chinese = table(Language::Chinese);
+    for key in english.keys() {
+        assert!(
+            chinese.get(key).is_some_and(|text| !text.trim().is_empty()),
+            "missing Chinese translation for {key:?}"
+        );
+    }
+    assert_eq!(english.len(), chinese.len(), "unexpected Chinese keys");
+    for key in [
+        "Selected profile",
+        "Install and play",
+        "Skins",
+        "What went wrong",
+    ] {
+        assert_ne!(tr_in(Language::Chinese, key), key);
     }
 }
 

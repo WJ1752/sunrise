@@ -46,13 +46,15 @@ impl Launcher {
             })
             .on_pick({
                 let this = cx.entity();
-                move |n, _, cx| {
+                move |n, window, cx| {
                     this.update(cx, |this, cx| {
                         this.settings.language = match n {
                             0 => None,
                             n => i18n::Language::ALL.get(n - 1).copied(),
                         };
                         i18n::set(this.settings.language());
+                        window.set_window_title(tr(sunrise_launcher::identity::WINDOW_TITLE));
+                        cx.set_menus(crate::menus());
                         this.save_settings();
                         cx.notify();
                     })
@@ -107,6 +109,16 @@ impl Launcher {
             "Sunrise Launcher {version}",
             &[("version", backend::VERSION)],
         );
+        if let Some(url) = backend::MANUAL_LAUNCHER_RELEASES {
+            return row(
+                title,
+                tr("Download launcher updates manually from GitHub."),
+                div().child(
+                    secondary("alt-launcher-releases", tr("Open GitHub Releases"))
+                        .on_click(move |_, _, cx| cx.open_url(url)),
+                ),
+            );
+        }
         use crate::updates::Status;
         let recovery = || {
             self.launcher_download_available().then(|| {

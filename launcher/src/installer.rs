@@ -170,7 +170,13 @@ fn desktop_link() -> Option<PathBuf> {
 }
 
 fn write_link(path: &Path, exe: &Path) -> io::Result<()> {
-    shortcut::write_windows_link(path, exe, "", APP_NAME).map_err(io::Error::other)
+    shortcut::write_windows_link(
+        path,
+        exe,
+        "",
+        crate::i18n::tr(crate::identity::DISPLAY_NAME),
+    )
+    .map_err(io::Error::other)
 }
 
 /// Whether the shortcut file names `exe` (its path, as the Shell Link keeps it, in UTF-16).
@@ -237,7 +243,10 @@ fn register(dir: &Path, exe: &Path, version: &str) -> io::Result<()> {
     let (key, _) = hkcu.create_subkey(UNINSTALL_KEY)?;
     let exe_s = exe.to_string_lossy().to_string();
     let text = |name: &str, value: &str| key.set_value(name, &value.to_string());
-    text("DisplayName", APP_NAME)?;
+    text(
+        "DisplayName",
+        crate::i18n::tr(crate::identity::DISPLAY_NAME),
+    )?;
     text("DisplayVersion", version)?;
     text("Publisher", PUBLISHER)?;
     text("InstallLocation", &dir.to_string_lossy())?;

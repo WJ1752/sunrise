@@ -159,6 +159,13 @@ pub fn run() -> Option<i32> {
     if args.first()? != COMMAND {
         return None;
     }
+    if backend::MANUAL_LAUNCHER_RELEASES.is_some() {
+        crate::elog!(
+            "{}",
+            crate::i18n::tr("Download launcher updates manually from GitHub.")
+        );
+        return Some(1);
+    }
     let sha256 = std::env::var(SHA256_ENV).unwrap_or_default();
     let Some(request) = parse(args, sha256) else {
         crate::elog!(
@@ -233,6 +240,9 @@ fn record_failure(tag: &str, error: &str) {
 /// Nothing once this launcher is that release or a newer one (another copy, the command line or
 /// the site put it in since), so a current launcher never says its update failed.
 pub fn take_failure() -> Option<String> {
+    if backend::MANUAL_LAUNCHER_RELEASES.is_some() {
+        return None;
+    }
     let text = fs::read_to_string(failure_file()).ok()?;
     let _ = fs::remove_file(failure_file());
     failure_to_show(&text, backend::VERSION)

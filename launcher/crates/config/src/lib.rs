@@ -26,7 +26,7 @@ pub const GAME_REPO: &str = "sunrise-org/sunrise";
 pub const LAUNCHER_REPO: &str = "sunrise-org/sunrise-launcher";
 
 /// Launcher README on GitHub.
-pub const README_URL: &str = "https://github.com/sunrise-org/sunrise-launcher/blob/main/README.md";
+pub const README_URL: &str = "https://github.com/WJ1752/sunrise/blob/main/README.md";
 
 // ------------------------------------------------------------------------------------------------
 // Mod registry and attestation policy

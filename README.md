@@ -1,3 +1,15 @@
+# Sunrise 启动器简体中文版
+
+本仓库由 WJ1752 维护。Windows x64 版提供完整的简体中文界面，并让安装与资源下载同时使用系统信任的证书和内置公共根证书。游戏构建、校验和及签名来自 Sunrise 官方发行渠道。
+
+**[下载 Windows x64 汉化启动器](https://github.com/WJ1752/sunrise/releases/latest/download/sunrise-launcher-zh-windows-x64.zip)** · [发行记录](https://github.com/WJ1752/sunrise/releases) · [启动器源码](launcher/)
+
+解压压缩包后运行 `sunrise-launcher.exe`。已有的配置、账号和世界可继续使用。首次使用时可以在 **Settings → Launcher → Language** 选择 **简体中文**。如需代理，在同一页填写本机代理地址，然后回到主页点击“安装并开始游戏”。此版本的启动器更新可从设置中的“打开 GitHub 发布页”下载。
+
+启动器基于 [sunrise-org/sunrise-launcher](https://github.com/sunrise-org/sunrise-launcher/commit/90f8bcf28ffba33e1f89ba0bd379ebed795d03ef)。在 Windows 上自行构建时，安装 Rust MSVC 工具链和 Visual C++ 构建工具，进入 `launcher` 目录，使用 `rust-version` 指定的 Rust 版本执行 `cargo build --release --locked --bin sunrise-launcher`。下方为上游游戏项目说明。
+
+---
+
 > [!IMPORTANT]
 > **Discord:** join Sunrise: [https://discord.gg/eswQcHfRKC](https://discord.gg/eswQcHfRKC).
 

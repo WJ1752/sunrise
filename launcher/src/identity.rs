@@ -3,7 +3,7 @@ pub const VERSION_PREFIX: &str = "sunrise-launcher ";
 pub const DESKTOP_ENTRY: &str = "net.playsunrise.launcher.desktop";
 pub const WINDOW_TITLE: &str = crate::i18n::tr_key("Sunrise Launcher");
 pub const QUIT_LABEL: &str = crate::i18n::tr_key("Quit Sunrise Launcher");
-pub const DISPLAY_NAME: &str = "Sunrise Launcher";
+pub const DISPLAY_NAME: &str = WINDOW_TITLE;
 // The installed copy's folder, shortcuts and Add/Remove entry carry Sunrise's own name, never a Horizon install's.
 pub const INSTALL_NAME: &str = "Sunrise Launcher";
 pub const EXECUTABLE: &str = "sunrise-launcher";
@@ -15,7 +15,7 @@ pub const KEYCHAIN_SERVICE: &str = "net.playsunrise.launcher";
 pub const LOCATION_FOLDER: &str = "sunrise/location";
 pub const LAUNCHER_FOLDER: &str = "sunrise/launcher";
 pub const GAME_FOLDER: &str = "sunrise/game";
-pub const PUBLISHER: &str = "sunrise-org";
+pub const PUBLISHER: &str = "WJ1752";
 pub const UNINSTALL_KEY: &str =
     "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SunriseLauncher";
 pub const INSTALL_KEY: &str = "Software\\Sunrise\\Launcher";
@@ -52,7 +52,7 @@ pub fn game_folder_in(base: &std::path::Path) -> std::path::PathBuf {
 }
 
 /// Product home used by the Windows installer's About link.
-pub const ABOUT_URL: &str = sunrise_launcher_addresses::LAUNCHER_ABOUT;
+pub const ABOUT_URL: &str = "https://github.com/WJ1752/sunrise";
 
 /// Whether the uninstaller may remove `path` as this launcher's own data: the complete owned
 /// suffix, not just a generic leaf selected by an override. An earlier launcher's folder

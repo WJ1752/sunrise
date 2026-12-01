@@ -15,7 +15,7 @@ const SETUP_HEIGHT: f32 = 32.;
 
 pub fn options() -> TitlebarOptions {
     TitlebarOptions {
-        title: Some(sunrise_launcher::identity::WINDOW_TITLE.into()),
+        title: Some(sunrise_launcher::i18n::tr(sunrise_launcher::identity::WINDOW_TITLE).into()),
         // macOS and Windows place the GPUI content under the native title bar. Linux uses
         // client-side decorations below, so its title bar is transparent by construction.
         appears_transparent: cfg!(any(target_os = "macos", target_os = "windows")),

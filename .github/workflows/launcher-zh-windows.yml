@@ -1,0 +1,67 @@
+name: Chinese launcher for Windows
+
+on:
+  push:
+    branches: [launcher-zh-verify]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: launcher
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+      SUNRISE_LAUNCHER_VERSION: 1.4.0-zh.1
+      SUNRISE_TELEMETRY_URL: 'off'
+      SUNRISE_NO_KEYCHAIN: 1
+      SUNRISE_LAUNCHER_NO_SELF_UPDATE: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: launcher
+          persist-credentials: false
+      - id: rust
+        run: echo "version=$(cat tools/ci/rust-version)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        with:
+          toolchain: ${{ steps.rust.outputs.version }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: launcher
+      - name: Isolate the launcher data
+        run: |
+          scratch="${RUNNER_TEMP//\\//}/launcher-zh-check"
+          for name in SUNRISE_HOME SUNRISE_LAUNCHER_HOME XDG_DATA_HOME XDG_CONFIG_HOME SUNRISE_LAUNCHER_TRASH SUNRISE_LAUNCHER_CLIPBOARD SUNRISE_LAUNCHER_DESKTOP; do
+            mkdir -p "$scratch/$name"
+            echo "$name=$scratch/$name" >> "$GITHUB_ENV"
+          done
+          echo "SUNRISE_LAUNCHER_LOCATION_FILE=$scratch/location.json" >> "$GITHUB_ENV"
+      - name: Test the proxy and translations
+        run: |
+          cargo test --release --locked -p sunrise-launcher-proxy --lib
+          cargo test --release --locked -p sunrise-launcher --lib i18n::tests
+      - name: Build and check the Windows application
+        run: |
+          cargo build --release --locked -p sunrise-launcher --bin sunrise-launcher
+          exe=target/release/sunrise-launcher.exe
+          python tools/check_pe_arch.py x64 "$exe"
+          python tools/check_imports.py "$exe"
+          test "$("$exe" --version)" = "sunrise-launcher $SUNRISE_LAUNCHER_VERSION"
+      - name: Package the launcher and its licenses
+        run: |
+          mkdir dist out
+          cp target/release/sunrise-launcher.exe LICENSE dist/
+          bash packaging/copy-notices.sh . dist/LICENSES
+          (cd dist && 7z a -tzip "../out/sunrise-launcher-zh-windows-x64.zip" sunrise-launcher.exe LICENSE LICENSES)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sunrise-launcher-zh-windows-x64
+          path: launcher/out/sunrise-launcher-zh-windows-x64.zip
+          if-no-files-found: error

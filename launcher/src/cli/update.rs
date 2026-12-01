@@ -13,13 +13,17 @@ pub(super) fn update(check: bool, as_json: bool) -> Result<(), Error> {
         )),
     };
     if as_json && check {
-        json(serde_json::json!({
+        let mut report = serde_json::json!({
             "sunrise": updates.sunrise.as_ref().map(|r| &r.tag),
             "launcher": updates.launcher.as_ref().and_then(|r| backend::launcher_version(&r.tag)),
             "launcher_current": backend::VERSION,
             "sunrise_error": updates.sunrise_error,
             "launcher_error": updates.launcher_error,
-        }));
+        });
+        if let Some(url) = backend::MANUAL_LAUNCHER_RELEASES {
+            report["launcher_update_url"] = url.into();
+        }
+        json(report);
         return failed().map_err(Error::from);
     }
     match &updates.sunrise {
@@ -31,6 +35,20 @@ pub(super) fn update(check: bool, as_json: bool) -> Result<(), Error> {
                 backend::install_tag(&r.tag, true, progress(format!("Installing {}", r.tag)))?;
             println!("Sunrise: installed {tag}.");
         }
+    }
+    if let Some(url) = backend::MANUAL_LAUNCHER_RELEASES {
+        println!(
+            "{}",
+            trf(
+                "Sunrise Launcher {version}",
+                &[("version", backend::VERSION)]
+            )
+        );
+        println!(
+            "{} {url}",
+            tr("Download launcher updates manually from GitHub.")
+        );
+        return failed().map_err(Error::from);
     }
     match &updates.launcher {
         None if updates.launcher_error.is_some() => println!("Launcher: not checked."),

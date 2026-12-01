@@ -3,6 +3,17 @@
 
 use super::*;
 
+fn default_server_name(server_count: usize) -> String {
+    if server_count == 0 {
+        tr("My server").to_string()
+    } else {
+        trf(
+            "Server {number}",
+            &[("number", &(server_count + 1).to_string())],
+        )
+    }
+}
+
 impl Launcher {
     /// `sunrise-server <args>` on the open server, as a job.
     pub(super) fn server_command(&mut self, label: &str, args: Vec<String>) {
@@ -209,11 +220,7 @@ impl Launcher {
         self.focus_handle(Field::Name, cx);
         self.servers.focus_soon = Some(Field::Name);
         let worlds = self.create_worlds();
-        let name = if self.servers.list.is_empty() {
-            "My server".to_string()
-        } else {
-            format!("Server {}", self.servers.list.len() + 1)
-        };
+        let name = default_server_name(self.servers.list.len());
         // The glass dialog starts with an empty name (its placeholder says the default) and the
         // player as the first friend.
         let glass = self.theme.glass;
@@ -349,10 +356,8 @@ impl Launcher {
         let spec = NewServer {
             name: if !name.is_empty() {
                 name
-            } else if self.servers.list.is_empty() {
-                "My server".into()
             } else {
-                format!("Server {}", self.servers.list.len() + 1)
+                default_server_name(self.servers.list.len())
             },
             world,
             game_mode: c.mode.into(),
@@ -382,7 +387,7 @@ impl Launcher {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Add".into()),
+            prompt: Some(tr("Add").into()),
         });
         cx.spawn(async move |this, cx| {
             if let Ok(Ok(Some(mut paths))) = paths.await {

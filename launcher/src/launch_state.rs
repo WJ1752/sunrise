@@ -101,6 +101,7 @@ pub(crate) enum Act {
     /// Opens the problem's whole text: "Fix…" with a way out of it, "Details…" with only more
     /// to read.
     Notice {
+        lead: Option<String>,
         text: String,
         way_out: Option<WayOut>,
     },
@@ -405,6 +406,7 @@ impl Facts {
             Some(Act::StopBuild)
         } else if let Some((home, detail)) = recovery {
             Some(Act::Notice {
+                lead: None,
                 text: detail.clone(),
                 way_out: Some(WayOut::ProfileFolder(home.clone())),
             })
@@ -415,7 +417,15 @@ impl Facts {
         } else if failed_at == Some(Step::Build) && self.build_result.is_some() {
             Some(Act::BuildResult)
         } else if let Some(text) = problem.filter(|_| way_out.is_some() || more) {
-            Some(Act::Notice { text, way_out })
+            let lead = said
+                .as_ref()
+                .filter(|lead| !text.trim_start().starts_with(lead.as_str()))
+                .cloned();
+            Some(Act::Notice {
+                lead,
+                text,
+                way_out,
+            })
         } else if hold.is_some() && !busy {
             Some(Act::Resolve)
         } else {
@@ -760,7 +770,16 @@ impl Launcher {
         match act {
             Act::StopBuild => self.stop_build(),
             Act::BuildResult => self.show_build_logs(),
-            Act::Notice { text, way_out } => self.open_notice(text.clone(), way_out.clone()),
+            Act::Notice {
+                lead,
+                text,
+                way_out,
+            } => {
+                let text = lead
+                    .as_ref()
+                    .map_or_else(|| text.clone(), |lead| format!("{lead}\n\n{text}"));
+                self.open_notice(text, way_out.clone());
+            }
             Act::Resolve => self.open_sheet(Sheet::Resolve),
             // A build waiting to be installed signs in to install it; else to play.
             Act::SignIn if self.launch_facts().switch_build.is_some() => self.sign_in_to_install(),

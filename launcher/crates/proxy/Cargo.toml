@@ -8,5 +8,7 @@ description = "Shared HTTP proxy selection and connection pools for Sunrise down
 publish = false
 
 [dependencies]
+rustls-native-certs = "0.8"
 ureq = { version = "2", default-features = false, features = ["tls", "socks-proxy"] }
 url = "2"
+webpki-roots = "1"

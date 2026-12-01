@@ -449,13 +449,13 @@ fn page_after_startup(page: Page, data_folder_failed: bool) -> Page {
 fn menus() -> Vec<Menu> {
     vec![
         Menu {
-            name: identity::DISPLAY_NAME.into(),
+            name: tr(identity::DISPLAY_NAME).into(),
             items: vec![MenuItem::action(tr(identity::QUIT_LABEL), Quit)],
             disabled: false,
         },
         Menu {
-            name: "Window".into(),
-            items: vec![MenuItem::action("Close Window", CloseWindow)],
+            name: tr("Window").into(),
+            items: vec![MenuItem::action(tr("Close Window"), CloseWindow)],
             disabled: false,
         },
     ]

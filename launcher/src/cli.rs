@@ -1,5 +1,6 @@
 //! `sunrise-launcher <subcommand>`: the same steps as the window, from a terminal. Every
 //! command goes through `backend`; this file only parses arguments and prints.
+mod help;
 mod progress;
 mod switch;
 use progress::{native_progress, progress};
@@ -372,7 +373,7 @@ pub fn run() -> Option<i32> {
             definition = definition.mut_subcommand(name, |c| c.hide(true));
         }
     }
-    let cli = Cli::from_arg_matches(&definition.get_matches()).unwrap_or_else(|e| e.exit());
+    let cli = Cli::from_arg_matches(&help::matches(definition)).unwrap_or_else(|e| e.exit());
     let command = cli.command?;
     let result = match command {
         Cmd::Mcp if no_ai => Err(sunrise_launcher::no_ai::REFUSAL.into()),
